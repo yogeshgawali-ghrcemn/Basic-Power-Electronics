@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPE 314363 — Basic Power Electronics Dashboard (MSBTE K-Scheme)</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            cobalt: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Subtle technical grid background for instrumentation cards */
+    .tech-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .tech-grid {
+      background-image:
+        linear-gradient(to right, rgba(51, 65, 85, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.35) 1px, transparent 1px);
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .dark input[type="range"] {
+      accent-color: #3b82f6;
+    }
+    /* Smooth scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cobalt-600 text-white flex items-center justify-center shadow-sm shadow-cobalt-600/30 font-mono font-bold text-sm">
+            BPE
+          </div>
+          <div>
+            <div class="font-bold text-sm tracking-tight text-slate-900 dark:text-white leading-tight">Power Electronics</div>
+            <div class="font-mono text-xs text-slate-500 dark:text-slate-400">MSBTE 314363 • K-Scheme</div>
+          </div>
+        </div>
+        <button class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" onclick="toggleMobileSidebar(false)" aria-label="Close navigation">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="sidebarNav">
+        <button data-view="overview" onclick="switchView('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span>Overview & 175-Mark Calc</span>
+        </button>
+        <button data-view="syllabus" onclick="switchView('syllabus')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Syllabus & Unit Explorer</span>
+        </button>
+        <button data-view="simulators" onclick="switchView('simulators')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l3-7 4 14 3-7h5"/></svg>
+          <span>Waveform Simulators</span>
+        </button>
+        <button data-view="labs" onclick="switchView('labs')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          <span>Lab Practicals & Equipment</span>
+        </button>
+        <button data-view="resources" onclick="switchView('resources')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+          <span>SLA, CO-PO & Library</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/70 text-xs">
+          <span class="text-slate-600 dark:text-slate-400">Semester 4 • Credits</span>
+          <span class="font-mono font-semibold text-cobalt-600 dark:text-cobalt-400">3.0 CR</span>
+        </div>
+        <button onclick="openResetModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200 dark:border-rose-900/60 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Reset Progress
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" onclick="toggleMobileSidebar(true)" aria-label="Open navigation">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="truncate">
+            <h1 id="headerTitle" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">Course Overview & 175-Mark Calculator</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">MSBTE Diploma Engineering • Basic Power Electronics (314363)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Auto-Saved
+          </span>
+          <button id="themeToggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode">
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 1: COURSE OVERVIEW & 175-MARK CALCULATOR                         -->
+        <!-- ===================================================================== -->
+        <section id="view-overview" class="view-section space-y-6">
+          <!-- Top-Level KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- KPI 1: Syllabus -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Syllabus Completion</span>
+                <span class="p-1.5 rounded-lg bg-cobalt-50 dark:bg-cobalt-950/60 text-cobalt-600 dark:text-cobalt-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="kpiSyllabusPct" class="text-2xl font-bold font-mono text-slate-900 dark:text-white">0%</span>
+                <span id="kpiSyllabusCount" class="text-xs font-mono text-slate-500">0/27 topics</span>
+              </div>
+              <div class="mt-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div id="kpiSyllabusBar" class="bg-cobalt-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- KPI 2: Mandatory Labs -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mandatory (*) Labs</span>
+                <span class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="kpiMandatoryLabs" class="text-2xl font-bold font-mono text-slate-900 dark:text-white">0 / 8</span>
+                <span id="kpiMandatoryStatus" class="text-xs font-medium text-amber-600 dark:text-amber-400">Required</span>
+              </div>
+              <div class="mt-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div id="kpiMandatoryBar" class="bg-amber-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- KPI 3: Total Labs (80% Threshold) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Labs (Min 80%)</span>
+                <span class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="kpiTotalLabs" class="text-2xl font-bold font-mono text-slate-900 dark:text-white">0 / 16</span>
+                <span id="kpiTotalLabsPct" class="text-xs font-mono text-slate-500">Target: ≥13</span>
+              </div>
+              <div class="mt-3 relative w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div id="kpiTotalLabsBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900 dark:bg-white/80" style="left: 81.25%" title="80% Threshold (13/16)"></div>
+              </div>
+            </div>
+
+            <!-- KPI 4: Projected Score -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Projected Score</span>
+                <span id="kpiScoreBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">PASS</span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="kpiTotalScore" class="text-2xl font-bold font-mono text-slate-900 dark:text-white">0 / 175</span>
+                <span id="kpiScorePct" class="text-xs font-mono text-slate-500">0%</span>
+              </div>
+              <div class="mt-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div id="kpiScoreBar" class="bg-cobalt-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 175-Mark Assessment Tracker & Eligibility Checker -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Interactive 175-Mark Assessment Tracker & Eligibility Checker</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">MSBTE K-Scheme passing criteria & detention rules applied in real time</p>
+              </div>
+              <div id="eligibilityBanner" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <!-- Column 1: Theory (100 Marks) -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/70 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Theory (TH)</h3>
+                    <p class="text-xs text-slate-500">Max 100 • Min Passing: 40</p>
+                  </div>
+                  <span id="theoryStatusBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold"></span>
+                </div>
+
+                <!-- FA-TH: UT1 & UT2 -->
+                <div class="space-y-2.5 pt-1">
+                  <div class="flex items-center justify-between text-xs font-medium">
+                    <span class="text-slate-700 dark:text-slate-300">FA-TH (Avg of 2 Unit Tests, Max 30)</span>
+                    <span id="faThAvgDisplay" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">0 / 30</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] text-slate-500 mb-1">Unit Test 1 (0–30)</label>
+                      <input type="number" id="inputUt1" min="0" max="30" class="w-full px-3 py-2 rounded-lg text-sm font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cobalt-500" oninput="updateMarksFromInputs()" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-500 mb-1">Unit Test 2 (0–30)</label>
+                      <input type="number" id="inputUt2" min="0" max="30" class="w-full px-3 py-2 rounded-lg text-sm font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cobalt-500" oninput="updateMarksFromInputs()" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SA-TH -->
+                <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <div class="flex items-center justify-between text-xs font-medium">
+                    <span class="text-slate-700 dark:text-slate-300">SA-TH (3-Hr End Sem Exam, Max 70)</span>
+                    <input type="number" id="inputSaTh" min="0" max="70" class="w-16 px-2 py-1 rounded-lg text-xs font-mono text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" oninput="syncSaTh(this.value)" />
+                  </div>
+                  <input type="range" id="sliderSaTh" min="0" max="70" class="w-full" oninput="syncSaTh(this.value)" />
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-sm">
+                  <span class="font-medium text-slate-600 dark:text-slate-300">Theory Total</span>
+                  <span id="theoryTotalDisplay" class="font-mono font-bold text-slate-900 dark:text-white">0 / 100</span>
+                </div>
+              </div>
+
+              <!-- Column 2: Practical (50 Marks) -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/70 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Practical (PR)</h3>
+                    <p class="text-xs text-slate-500">Max 50 • Min 10 each</p>
+                  </div>
+                  <span id="prTotalDisplay" class="font-mono text-sm font-bold text-slate-900 dark:text-white">0 / 50</span>
+                </div>
+
+                <!-- FA-PR -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between text-xs font-medium">
+                    <span class="text-slate-700 dark:text-slate-300">FA-PR (Max 25, Min 10)</span>
+                    <input type="number" id="inputFaPr" min="0" max="25" class="w-16 px-2 py-1 rounded-lg text-xs font-mono text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" oninput="updateMarksFromInputs()" />
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900/80 p-2 rounded-lg border border-slate-200 dark:border-slate-700/60">
+                    Weightage: <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">60% Process (15M)</span> + <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">40% Product (10M)</span>
+                  </div>
+                  <div id="detainedWarning" class="hidden px-3 py-2 rounded-lg bg-rose-100 dark:bg-rose-950/80 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    DETAINED IN SEMESTER (FA-PR &lt; 10)
+                  </div>
+                </div>
+
+                <!-- SA-PR Internal -->
+                <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <div class="flex items-center justify-between text-xs font-medium">
+                    <span class="text-slate-700 dark:text-slate-300">SA-PR Internal @ (Max 25, Min 10)</span>
+                    <input type="number" id="inputSaPr" min="0" max="25" class="w-16 px-2 py-1 rounded-lg text-xs font-mono text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" oninput="updateMarksFromInputs()" />
+                  </div>
+                  <div id="saPrBadge" class="text-xs font-medium"></div>
+                </div>
+              </div>
+
+              <!-- Column 3: Self-Learning Assessment (25 Marks) -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/70 flex flex-col justify-between space-y-4">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900 dark:text-white">Self-Learning (SLA)</h3>
+                      <p class="text-xs text-slate-500">Max 25 • Min Passing: 10</p>
+                    </div>
+                    <span id="slaStatusBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold"></span>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-medium">
+                      <span class="text-slate-700 dark:text-slate-300">Micro-Project / Assignment (0–25)</span>
+                      <input type="number" id="inputSla" min="0" max="25" class="w-16 px-2 py-1 rounded-lg text-xs font-mono text-right bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" oninput="updateMarksFromInputs()" />
+                    </div>
+                    <input type="range" id="sliderSla" min="0" max="25" class="w-full" oninput="syncSla(this.value)" />
+                  </div>
+
+                  <div id="slaFailWarning" class="hidden px-3 py-2 rounded-lg bg-amber-100 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    FAIL — REPEAT & RESUBMIT SLA (SLA &lt; 10)
+                  </div>
+                </div>
+
+                <!-- Stacked Score Breakdown Bar -->
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">175-Mark Distribution</span>
+                    <span id="grandTotalText" class="font-mono font-bold text-slate-900 dark:text-white">0 / 175</span>
+                  </div>
+                  <div class="w-full h-3.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex">
+                    <div id="barTheory" class="bg-cobalt-600 h-full transition-all duration-300" title="Theory"></div>
+                    <div id="barPractical" class="bg-emerald-500 h-full transition-all duration-300" title="Practical"></div>
+                    <div id="barSla" class="bg-amber-500 h-full transition-all duration-300" title="SLA"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-500">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cobalt-600"></span>TH</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>PR</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>SLA</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Course Metadata & Course Outcomes -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Course Metadata -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Course Metadata</h2>
+                <span class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-cobalt-50 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300">DSC • K-Scheme</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  <div class="text-slate-500">Course Code / Abbr</div>
+                  <div class="font-mono font-bold text-slate-900 dark:text-white mt-0.5">314363 / BPE</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  <div class="text-slate-500">Semester / Approval</div>
+                  <div class="font-mono font-bold text-slate-900 dark:text-white mt-0.5">4th • 21/11/2024</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 col-span-2">
+                  <div class="text-slate-500">Weekly Learning Hours (15 Weeks = 45 Theory Hrs)</div>
+                  <div class="font-mono font-semibold text-slate-900 dark:text-white mt-1 flex flex-wrap gap-2">
+                    <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">CL: 3h</span>
+                    <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">TL: 0h</span>
+                    <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">LL: 2h</span>
+                    <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">SLH: 1h</span>
+                    <span class="px-2 py-0.5 rounded bg-cobalt-50 dark:bg-cobalt-950/60 text-cobalt-700 dark:text-cobalt-300 border border-cobalt-200 dark:border-cobalt-800">NLH: 6h/wk</span>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 col-span-2">
+                  <div class="text-slate-500">Applicable Programmes</div>
+                  <div class="font-mono text-[11px] font-medium text-slate-800 dark:text-slate-200 mt-1">DE / EJ / EK / ET / EU / EX / IC / ICE / IE / IS</div>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 col-span-2">
+                  <div class="text-emerald-700 dark:text-emerald-400 font-semibold">Industry / Employer Expected Outcome</div>
+                  <div class="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">"Maintain electronic control systems comprising of power electronic components."</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Course Outcomes (CO1-CO5) -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Course Level Learning Outcomes (CO1–CO5)</h2>
+              <div class="space-y-2.5">
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">CO1</span>
+                  <p class="text-sm text-slate-700 dark:text-slate-200">Identify power semiconductor devices used in Power Electronics circuit.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">CO2</span>
+                  <p class="text-sm text-slate-700 dark:text-slate-200">Maintain SCR Triggering and Commutating Circuits.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">CO3</span>
+                  <p class="text-sm text-slate-700 dark:text-slate-200">Use phase controlled rectifiers in different applications.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">CO4</span>
+                  <p class="text-sm text-slate-700 dark:text-slate-200">Analyze power converter circuits.</p>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">CO5</span>
+                  <p class="text-sm text-slate-700 dark:text-slate-200">Maintain power electronic circuits used in various domestic and industrial applications.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 2: SYLLABUS, WEIGHTAGE & UNIT EXPLORER                           -->
+        <!-- ===================================================================== -->
+        <section id="view-syllabus" class="view-section hidden space-y-6">
+          <!-- Specification Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Bar Chart: Marks & Hours per Unit -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900 dark:text-white">70-Mark Specification Table (Marks & Hours)</h2>
+                  <p class="text-xs text-slate-500">Grand Total: 45 Theory Hours • 70 End-Sem Marks</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px]">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>R</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-cobalt-600"></span>U</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>A</span>
+                </div>
+              </div>
+              <div id="unitWeightageChart" class="space-y-3"></div>
+            </div>
+
+            <!-- Donut Chart: Bloom's Cognitive Level -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Bloom's Cognitive Level Distribution</h2>
+                <p class="text-xs text-slate-500">Assessment weightage across R, U, and A levels</p>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-6 my-4">
+                <svg viewBox="0 0 160 160" class="w-36 h-36 shrink-0 -rotate-90">
+                  <!-- Circumference = 2 * pi * 56 = 351.86 -->
+                  <!-- R: 18/70 = 25.71% -> 90.48 -->
+                  <circle cx="80" cy="80" r="56" fill="none" stroke="#0ea5e9" stroke-width="22" stroke-dasharray="90.48 351.86" stroke-dashoffset="0"></circle>
+                  <!-- U: 24/70 = 34.29% -> 120.64 -->
+                  <circle cx="80" cy="80" r="56" fill="none" stroke="#2563eb" stroke-width="22" stroke-dasharray="120.64 351.86" stroke-dashoffset="-90.48"></circle>
+                  <!-- A: 28/70 = 40.00% -> 140.74 -->
+                  <circle cx="80" cy="80" r="56" fill="none" stroke="#10b981" stroke-width="22" stroke-dasharray="140.74 351.86" stroke-dashoffset="-211.12"></circle>
+                </svg>
+                <div class="space-y-3 text-xs w-full max-w-[200px]">
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 font-medium"><span class="w-3 h-3 rounded-sm bg-sky-500"></span>Remember (R)</span>
+                    <span class="font-mono font-bold">18M (25.7%)</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 font-medium"><span class="w-3 h-3 rounded-sm bg-cobalt-600"></span>Understand (U)</span>
+                    <span class="font-mono font-bold">24M (34.3%)</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 font-medium"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span>Apply (A)</span>
+                    <span class="font-mono font-bold">28M (40.0%)</span>
+                  </div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl text-center">
+                40% of end-semester marks test practical application & numerical analysis.
+              </div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" id="syllabusSearch" placeholder="Search topics, devices (SCR, IGBT, Chopper, UPS)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-cobalt-500" oninput="renderSyllabusUnits()" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="expandAllUnits(true)" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">Expand All</button>
+              <button onclick="expandAllUnits(false)" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">Collapse All</button>
+            </div>
+          </div>
+
+          <!-- Collapsible Unit Cards Container -->
+          <div id="syllabusUnitsContainer" class="space-y-4"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 3: INTERACTIVE POWER ELECTRONICS SIMULATORS                      -->
+        <!-- ===================================================================== -->
+        <section id="view-simulators" class="view-section hidden space-y-6">
+          <!-- Simulator 1: Phase Controlled Rectifier -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300">UNIT III • CO3</span>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Phase Controlled Rectifier Simulator</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Real-time oscilloscope plot of input AC vs. phase-controlled load voltage across 2 cycles (0°–720°)</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Topology Toggle -->
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium">
+                  <button id="btnRectHalf" onclick="setRectTopology('half')" class="px-3 py-1.5 rounded-lg transition-colors">Half-Wave</button>
+                  <button id="btnRectFull" onclick="setRectTopology('full')" class="px-3 py-1.5 rounded-lg transition-colors">Full-Wave</button>
+                </div>
+                <!-- Load Toggle -->
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium">
+                  <button id="btnLoadR" onclick="setRectLoad('R')" class="px-3 py-1.5 rounded-lg transition-colors">R Load</button>
+                  <button id="btnLoadRL" onclick="setRectLoad('RL')" class="px-3 py-1.5 rounded-lg transition-colors">RL Load</button>
+                </div>
+                <!-- FWD Toggle -->
+                <button id="btnFwdToggle" onclick="toggleRectFwd()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors">
+                  FWD: OFF
+                </button>
+              </div>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Controls -->
+              <div class="lg:col-span-4 space-y-4">
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Firing Angle (α)</span>
+                    <span id="valAlpha" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">45°</span>
+                  </div>
+                  <input type="range" id="simAlpha" min="0" max="180" value="45" class="w-full" oninput="updateRectifierSim()" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Peak AC Voltage (Vm)</span>
+                    <span id="valVm" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">100 V</span>
+                  </div>
+                  <input type="range" id="simVm" min="10" max="325" value="100" class="w-full" oninput="updateRectifierSim()" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Load Resistance (R)</span>
+                    <span id="valRectR" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">100 Ω</span>
+                  </div>
+                  <input type="range" id="simRectR" min="10" max="1000" step="10" value="100" class="w-full" oninput="updateRectifierSim()" />
+                </div>
+
+                <div id="overhangControl" class="space-y-1.5 hidden">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Extinction Overhang (δ)</span>
+                    <span id="valOverhang" class="font-mono font-bold text-amber-600 dark:text-amber-400">30°</span>
+                  </div>
+                  <input type="range" id="simOverhang" min="0" max="60" value="30" class="w-full" oninput="updateRectifierSim()" />
+                  <p class="text-[11px] text-slate-500">Inductive energy extends conduction past 180° when FWD is OFF.</p>
+                </div>
+
+                <!-- Live Readouts -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Avg Output (Vdc)</div>
+                    <div id="outVdc" class="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400">0.00 V</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Avg Current (Idc)</div>
+                    <div id="outIdc" class="font-mono text-base font-bold text-cobalt-600 dark:text-cobalt-400">0.00 A</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Input RMS (Vrms)</div>
+                    <div id="outVrms" class="font-mono text-sm font-bold text-slate-800 dark:text-slate-200">70.71 V</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Conduction Angle</div>
+                    <div id="outCondAngle" class="font-mono text-sm font-bold text-amber-600 dark:text-amber-400">135°</div>
+                  </div>
+                </div>
+
+                <div id="rectFormulaBox" class="p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-xs border border-slate-800">
+                  Vdc = (Vm / 2π) · (1 + cos α)
+                </div>
+              </div>
+
+              <!-- Oscilloscope Canvas -->
+              <div class="lg:col-span-8 flex flex-col">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-slate-400 border-b border-dashed"></span>Vs(ωt) Input</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 rounded-full"></span>Vo(ωt) Load</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Firing α</span>
+                  </div>
+                  <span class="font-mono text-[11px] text-slate-500">CH1/CH2 • 0° to 720°</span>
+                </div>
+                <div class="relative flex-1 min-h-[280px] rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                  <canvas id="rectifierCanvas" class="w-full h-full block"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulator 2: IGBT Chopper Duty Cycle Simulator -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">UNIT IV • CO4</span>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">IGBT Chopper Duty Cycle Simulator</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">PWM gate pulses Vg(t) & DC-DC chopper output voltage Vo(t) across 3 switching periods</p>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-medium">
+                <button id="btnChopBuck" onclick="setChopperMode('buck')" class="px-3 py-1.5 rounded-lg transition-colors">Step-Down (Buck)</button>
+                <button id="btnChopBoost" onclick="setChopperMode('boost')" class="px-3 py-1.5 rounded-lg transition-colors">Step-Up (Boost)</button>
+              </div>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Controls -->
+              <div class="lg:col-span-4 space-y-4">
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>DC Input Voltage (Vs)</span>
+                    <span id="valChopVs" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">48 V</span>
+                  </div>
+                  <input type="range" id="simChopVs" min="12" max="240" value="48" class="w-full" oninput="updateChopperSim()" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Duty Cycle (D)</span>
+                    <span id="valChopD" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">50%</span>
+                  </div>
+                  <input type="range" id="simChopD" min="5" max="90" value="50" class="w-full" oninput="updateChopperSim()" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Switching Frequency (f)</span>
+                    <span id="valChopF" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">10 kHz</span>
+                  </div>
+                  <input type="range" id="simChopF" min="1" max="50" value="10" class="w-full" oninput="updateChopperSim()" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs font-medium">
+                    <span>Load Resistance (R)</span>
+                    <span id="valChopR" class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">50 Ω</span>
+                  </div>
+                  <input type="range" id="simChopR" min="10" max="500" step="10" value="50" class="w-full" oninput="updateChopperSim()" />
+                </div>
+
+                <!-- Live Readouts -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Output Voltage (Vo)</div>
+                    <div id="outChopVo" class="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400">24.00 V</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Output Power (Po)</div>
+                    <div id="outChopPo" class="font-mono text-base font-bold text-cobalt-600 dark:text-cobalt-400">11.52 W</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Period (T) / Ton / Toff</div>
+                    <div id="outChopTiming" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">100 / 50 / 50 µs</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60">
+                    <div class="text-[11px] text-slate-500">Output Current (Io)</div>
+                    <div id="outChopIo" class="font-mono text-sm font-bold text-amber-600 dark:text-amber-400">0.48 A</div>
+                  </div>
+                </div>
+
+                <div id="chopFormulaBox" class="p-3 rounded-xl bg-slate-900 text-amber-400 font-mono text-xs border border-slate-800">
+                  Step-Down: Vo = D · Vs
+                </div>
+              </div>
+
+              <!-- Dual Oscilloscope Canvas -->
+              <div class="lg:col-span-8 flex flex-col">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-sky-400 rounded-full"></span>Vg(t) PWM Gate</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 rounded-full"></span>Vo(t) Output</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 border-b border-dashed"></span>Avg / Ref</span>
+                  </div>
+                  <span class="font-mono text-[11px] text-slate-500">Dual Trace • 3 Periods</span>
+                </div>
+                <div class="relative flex-1 min-h-[280px] rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                  <canvas id="chopperCanvas" class="w-full h-full block"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 4: LAB PRACTICALS (16 LLOS) & EQUIPMENT MANAGER                  -->
+        <!-- ===================================================================== -->
+        <section id="view-labs" class="view-section hidden space-y-6">
+          <!-- 80% Minimum Lab Tracker Banner -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex-1 space-y-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">80% Minimum Lab Practical Tracker</h2>
+                <span id="labMandatoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Mandatory (*): 0 / 8</span>
+                <span id="labThresholdBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0 / 16 (0%)</span>
+              </div>
+              <div class="relative w-full max-w-xl bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
+                <div id="labBannerBar" class="bg-emerald-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-900 dark:bg-white" style="left: 81.25%" title="80% Minimum (13 of 16)"></div>
+              </div>
+              <p class="text-xs text-slate-500">MSBTE Rule: All 8 '*' marked practicals are mandatory, and at least 80% (13 of 16) experiments must be performed.</p>
+            </div>
+            <button onclick="toggleEquipmentDrawer(true)" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cobalt-600 hover:bg-cobalt-700 text-white text-sm font-semibold shadow-sm transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              Equipment & Software (13)
+            </button>
+          </div>
+
+          <!-- Filter Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="labFilterType" onchange="renderLabsTable()" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <option value="all">All Practicals (16)</option>
+                <option value="mandatory">Mandatory Only (*8)</option>
+                <option value="optional">Optional (8)</option>
+              </select>
+              <select id="labFilterCo" onchange="renderLabsTable()" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <option value="all">All COs</option>
+                <option value="CO1">CO1</option>
+                <option value="CO2">CO2</option>
+                <option value="CO3">CO3</option>
+                <option value="CO4">CO4</option>
+                <option value="CO5">CO5</option>
+              </select>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" id="labSearch" placeholder="Search practicals or ICs..." class="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-cobalt-500" oninput="renderLabsTable()" />
+            </div>
+          </div>
+
+          <!-- Practicals Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4 w-12">Done</th>
+                    <th class="py-3 px-3 w-20">LLO</th>
+                    <th class="py-3 px-4">Experiment Title & Outcome</th>
+                    <th class="py-3 px-3 w-20 text-center">Hrs</th>
+                    <th class="py-3 px-4 w-24 text-right">CO</th>
+                  </tr>
+                </thead>
+                <tbody id="labsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 5: SLA MICRO-PROJECTS, CO-PO MATRIX & STUDY RESOURCES            -->
+        <!-- ===================================================================== -->
+        <section id="view-resources" class="view-section hidden space-y-6">
+          <!-- Micro-Projects & Assignments Board -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 5 Micro-Projects -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Suggested Group Micro-Projects (SLA)</h2>
+                  <p class="text-xs text-slate-500">Click status badge to cycle: Not Started → In Progress → Completed</p>
+                </div>
+                <span class="font-mono text-xs font-semibold text-cobalt-600 dark:text-cobalt-400">5 Projects</span>
+              </div>
+              <div id="microProjectsList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 3 SLA Assignments -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">SLA Assignments</h2>
+                  <p class="text-xs text-slate-500">Presentations & Technical Reports</p>
+                </div>
+                <span class="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">3 Tasks</span>
+              </div>
+              <div id="assignmentsList" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- CO-PO Mapping Heatmap -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">CO – PO Mapping Matrix (MSBTE Section XI)</h2>
+                <p class="text-xs text-slate-500">Hover any cell to inspect Programme Outcome title & correlation strength</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>3: High</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cobalt-500"></span>2: Medium</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span>1: Low</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-slate-700"></span>—: None</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 font-mono">
+                    <th class="py-2.5 px-3 text-left">CO</th>
+                    <th class="py-2.5 px-3" title="Basic and Discipline Specific Knowledge">PO-1</th>
+                    <th class="py-2.5 px-3" title="Problem Analysis">PO-2</th>
+                    <th class="py-2.5 px-3" title="Design/Development of Solutions">PO-3</th>
+                    <th class="py-2.5 px-3" title="Engineering Tools">PO-4</th>
+                    <th class="py-2.5 px-3" title="Engineering Practices for Society, Sustainability and Environment">PO-5</th>
+                    <th class="py-2.5 px-3" title="Project Management">PO-6</th>
+                    <th class="py-2.5 px-3" title="Life Long Learning">PO-7</th>
+                  </tr>
+                </thead>
+                <tbody id="copoMatrixBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Reference Library -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Prescribed Textbooks -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Prescribed Textbooks (Section XII)</h2>
+              <div id="textbooksList" class="space-y-3"></div>
+            </div>
+
+            <!-- Online Learning Portals -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Learning Websites & Portals (Section XIII)</h2>
+              <div id="portalsList" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Equipment & Software Slide-Over Drawer -->
+  <div id="equipmentBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden" onclick="toggleEquipmentDrawer(false)"></div>
+  <aside id="equipmentDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-200 ease-in-out flex flex-col">
+    <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Lab Equipment & Software</h3>
+        <p class="text-xs text-slate-500">MSBTE Section VIII • 13 Prescribed Items</p>
+      </div>
+      <button onclick="toggleEquipmentDrawer(false)" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close drawer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+      <input type="text" id="equipmentSearch" placeholder="Search trainer kits, CRO, ICs, MATLAB..." class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-cobalt-500" oninput="renderEquipmentList()" />
+    </div>
+    <div id="equipmentList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  </aside>
+
+  <!-- Custom Reset Confirmation Modal (No alert/confirm) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+        <div class="p-2 rounded-xl bg-rose-100 dark:bg-rose-950/60">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Reset All Progress?</h3>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        This will clear your saved syllabus checkboxes, lab practical completions, 175-mark calculator scores, and micro-project statuses from local storage.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Cancel</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION DATA & LOGIC                                              -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. AUTHENTIC MSBTE 314363 SYLLABUS DATA
+    // =========================================================================
+    const UNITS_DATA = [
+      {
+        id: 'unit1',
+        num: 'Unit I',
+        co: 'CO1',
+        title: 'Power Semiconductor Devices',
+        hours: 12,
+        marks: 16,
+        r: 4, u: 8, a: 4,
+        tlos: ['TLO 1.1 Classify thyristor family', 'TLO 1.2 Explain working with sketches', 'TLO 1.3 Interpret V-I characteristics', 'TLO 1.4 Calculate latching & holding current', 'TLO 1.5 Select & justify triggering device', 'TLO 1.6 Identify devices with specs'],
+        topics: [
+          { id: 't1_1', text: '1.1 Classification of Thyristor family devices' },
+          { id: 't1_2', text: '1.2 Construction, working principle, V-I characteristics & applications of Power Diode (with reverse recovery), Power MOSFET, and IGBT' },
+          { id: 't1_3', text: '1.3 SCR: Construction, working principle, V-I characteristics, applications, two-transistor analogy, latching and holding current' },
+          { id: 't1_4', text: '1.4 LASCR, TRIAC, GTO, SCS: Construction, working principle, V-I characteristics and applications' },
+          { id: 't1_5', text: '1.5 Triggering devices: UJT, PUT, SUS, SBS, DIAC — construction, working principle, V-I characteristics & applications' }
+        ]
+      },
+      {
+        id: 'unit2',
+        num: 'Unit II',
+        co: 'CO2',
+        title: 'Triggering and Commutation Methods of SCR',
+        hours: 8,
+        marks: 14,
+        r: 4, u: 4, a: 6,
+        tlos: ['TLO 2.1 Turn-ON mechanism', 'TLO 2.2 Firing angle effects on load voltage', 'TLO 2.3 Triggering methods', 'TLO 2.4 Differentiate commutation methods', 'TLO 2.5 Justify protection need', 'TLO 2.6 Over-voltage & over-current protection'],
+        topics: [
+          { id: 't2_1', text: '2.1 SCR Turn-ON mechanisms: High voltage, thermal triggering, dv/dt triggering, gate triggering' },
+          { id: 't2_2', text: '2.2 Gate trigger circuits & gate signal types: DC signal, AC signal, and pulse signal' },
+          { id: 't2_3', text: '2.3 Thyristor Triggering Circuits: Resistance (R), RC (half-wave & full-wave), UJT triggering, Pulse Transformer triggering, UJT/PUT relaxation oscillator' },
+          { id: 't2_4', text: '2.4 Turn-OFF (Commutation) methods: Natural and Forced Commutation (Class A, Class B, Class C, Class D, Class E, Class F)' },
+          { id: 't2_5', text: '2.5 SCR Protection Circuits: Need, damage causes, over-voltage protection (RC snubber & non-linear resistor), over-current protection (Fuse & Electronic crowbar)' }
+        ]
+      },
+      {
+        id: 'unit3',
+        num: 'Unit III',
+        co: 'CO3',
+        title: 'Phase Controlled Rectifiers',
+        hours: 10,
+        marks: 16,
+        r: 4, u: 4, a: 8,
+        tlos: ['TLO 3.1 Effect of firing angle on output', 'TLO 3.2 Half-wave & Full-wave controlled rectifiers', 'TLO 3.3 Semi-converters', 'TLO 3.4 Calculate load voltage & current', 'TLO 3.5 Multiphase rectifiers'],
+        topics: [
+          { id: 't3_1', text: '3.1 Phase control parameters: Firing angle (α) and conduction angle (β)' },
+          { id: 't3_2', text: '3.2 Single-phase half-wave controlled rectifier: circuit, working, waveforms (R & RL load), freewheeling diode effect, numericals' },
+          { id: 't3_3', text: '3.3 Single-phase center-tapped full-wave & bridge controlled rectifiers: circuit, working, waveforms (R & RL load), freewheeling diode effect, numericals' },
+          { id: 't3_4', text: '3.4 Semi-converters: circuit, working, waveforms (R & RL load), effect of freewheeling diode' },
+          { id: 't3_5', text: '3.5 Three-phase rectifier: need, circuit diagram, working and waveforms with R load' }
+        ]
+      },
+      {
+        id: 'unit4',
+        num: 'Unit IV',
+        co: 'CO4',
+        title: 'Power Converters',
+        hours: 9,
+        marks: 14,
+        r: 4, u: 4, a: 6,
+        tlos: ['TLO 4.1 Classify converters', 'TLO 4.2 Choppers with sketches', 'TLO 4.3 Inverters with sketches', 'TLO 4.4 Inverter performance parameters', 'TLO 4.5 Cycloconverter working'],
+        topics: [
+          { id: 't4_1', text: '4.1 Chopper: Introduction and classification' },
+          { id: 't4_2', text: '4.2 Block diagram and working of step-down chopper using IGBT with R and RL load' },
+          { id: 't4_3', text: '4.3 Step-up chopper using IGBT with R load' },
+          { id: 't4_4', text: '4.4 Inverter: Introduction, classification, Series inverter, Parallel inverter, Single-phase Half-bridge and Full-bridge inverter' },
+          { id: 't4_5', text: '4.5 Inverter performance parameters: Harmonic Factor (HFn), Total Harmonic Distortion (THD), Distortion Factor (DF), Lowest Order Harmonic (LOH)' },
+          { id: 't4_6', text: '4.6 Cyclo-converter: Introduction, classification, Single-phase Midpoint configuration with R load' }
+        ]
+      },
+      {
+        id: 'unit5',
+        num: 'Unit V',
+        co: 'CO5',
+        title: 'Industrial Applications of Power Electronic Devices',
+        hours: 6,
+        marks: 10,
+        r: 2, u: 4, a: 4,
+        tlos: ['TLO 5.1 Industrial circuit device usage', 'TLO 5.2 Industrial control performance', 'TLO 5.3 UPS working', 'TLO 5.4 SMPS working'],
+        topics: [
+          { id: 't5_1', text: '5.1 Proximity detector and Time delay circuit using SCR and PUT/UJT' },
+          { id: 't5_2', text: '5.2 Battery charger, Emergency light system, and Flasher circuit using SCR' },
+          { id: 't5_3', text: '5.3 Static AC and DC circuit breaker and Zero Voltage Switch (ZVS)' },
+          { id: 't5_4', text: '5.4 Application of Choppers in Electric Vehicles (EVs)' },
+          { id: 't5_5', text: '5.5 Block diagram and concept of Online and Offline UPS' },
+          { id: 't5_6', text: '5.6 SMPS: concept, block diagram, and applications' }
+        ]
+      }
+    ];
+
+    const LABS_DATA = [
+      { id: 'lab1', llo: 'LLO 1.1', title: 'Performance of SCR using IC 2N4103 (or equivalent) — Test forward conduction, measure IH & IL', hrs: 2, co: 'CO1', mandatory: true },
+      { id: 'lab2', llo: 'LLO 2.1', title: 'Performance of IGBT using IC BUP 402 (or equivalent) — Forward & transfer characteristics', hrs: 2, co: 'CO1', mandatory: true },
+      { id: 'lab3', llo: 'LLO 3.1', title: 'Performance of DIAC using IC DB3/DB4 — Plot V-I characteristics', hrs: 2, co: 'CO1', mandatory: true },
+      { id: 'lab4', llo: 'LLO 4.1', title: 'R and RC triggering circuits of SCR — Measure output voltage by varying firing angle via R & C', hrs: 2, co: 'CO2', mandatory: false },
+      { id: 'lab5', llo: 'LLO 5.1', title: 'Synchronized UJT triggering circuit — Measure output voltage by changing firing angle', hrs: 2, co: 'CO2', mandatory: true },
+      { id: 'lab6', llo: 'LLO 6.1', title: 'Class C-Complimentary type commutation circuit — Observe & verify I/O waveforms', hrs: 2, co: 'CO2', mandatory: true },
+      { id: 'lab7', llo: 'LLO 7.1', title: 'Half wave controlled rectifier — I/O waveforms with R, RL load & measure load voltage', hrs: 2, co: 'CO3', mandatory: true },
+      { id: 'lab8', llo: 'LLO 8.1', title: 'Full wave controlled rectifier — I/O waveforms with R, RL load & measure load voltage', hrs: 2, co: 'CO3', mandatory: false },
+      { id: 'lab9', llo: 'LLO 9.1', title: 'Performance of 3-phase half wave controlled rectifier using Delta-Star transformer', hrs: 2, co: 'CO3', mandatory: false },
+      { id: 'lab10', llo: 'LLO 10.1', title: 'Performance of step-up chopper for different values of duty cycles', hrs: 2, co: 'CO4', mandatory: false },
+      { id: 'lab11', llo: 'LLO 11.1/11.2', title: 'Step-down chopper for R and RL load — Measure output voltage', hrs: 2, co: 'CO4', mandatory: true },
+      { id: 'lab12', llo: 'LLO 12.1', title: 'Performance of parallel inverter — Measure frequency and output voltage', hrs: 2, co: 'CO4', mandatory: false },
+      { id: 'lab13', llo: 'LLO 13.1', title: 'Simulation of single-phase midpoint Cyclo-converter with R load', hrs: 2, co: 'CO4', mandatory: false },
+      { id: 'lab14', llo: 'LLO 14.1', title: 'Build / test Light dimmer circuit using DIAC-TRIAC', hrs: 2, co: 'CO5', mandatory: true },
+      { id: 'lab15', llo: 'LLO 15.1', title: 'Build / test Emergency Light circuit using SCR', hrs: 2, co: 'CO5', mandatory: false },
+      { id: 'lab16', llo: 'LLO 16.1', title: 'Simulation of Temperature controller using SCR', hrs: 2, co: 'CO5', mandatory: false }
+    ];
+
+    const EQUIPMENT_DATA = [
+      { sr: 1, name: 'SCR Trainer Kit', spec: '0–10V & 0–150V DC supply, 4 digital V/I meters for anode-cathode & gate characteristics', llo: 'LLO 1' },
+      { sr: 2, name: 'Function Generator', spec: '1 MHz (0.01 Hz–1 MHz), sine/square/triangular/ramp/pulse, 20Vpp open circuit, 50Ω', llo: 'LLO 10' },
+      { sr: 3, name: 'Simulation Software', spec: 'MATLAB-SIMULINK, Scilab, Proteus, Multisim software', llo: 'LLO 13, 16' },
+      { sr: 4, name: 'IGBT Trainer Kit', spec: '2 variable DC supplies, 4 digital voltmeter & current meters built-in', llo: 'LLO 2' },
+      { sr: 5, name: 'DIAC Trainer Kit', spec: '0–50V DC power supply & built-in digital voltmeter and current meter', llo: 'LLO 3' },
+      { sr: 6, name: 'SCR Triggering Trainer Kit', spec: 'R, RC, UJT, IC 555 triggering; 15W lamp load, isolation transformer, 230V 50Hz AC', llo: 'LLO 4, 5' },
+      { sr: 7, name: 'HWR / FWR Trainer Kit', spec: '230V/12-0-12V AC 500mA transformer, 4 diodes, L & C filters, load resistors', llo: 'LLO 7, 8' },
+      { sr: 8, name: 'LCR Q Meter', spec: '0.01% accuracy up to 5 MHz', llo: 'LLO 8, 10, 11' },
+      { sr: 9, name: 'Regulated Power Supply', spec: '0–30V, 2A with digital display and short-circuit protection', llo: 'All' },
+      { sr: 10, name: 'Digital Multimeter', spec: '3.5 digit with R, V, I measurements, diode and BJT testing', llo: 'All' },
+      { sr: 11, name: 'CRO (Oscilloscope)', spec: 'Dual Channel, 4 Trace, 20/30 MHz, X10 mag, digital readout / USB interface', llo: 'All' },
+      { sr: 12, name: 'Power Semiconductor ICs', spec: 'SCR (2N4103), TRIAC (BT 139), MOSFET (47N60C3), IGBT (BUP 402), DIAC (DB3/DB4 SSD3A)', llo: 'All' },
+      { sr: 13, name: 'Analog Multimeter', spec: 'DC 400mV–1000V, AC 4V–750V, Current 4mA–10A, Resistance 400Ω–40MΩ', llo: 'All' }
+    ];
+
+    const MICRO_PROJECTS = [
+      { id: 'mp1', title: 'Build Battery charger circuit for charging a 6V, 4AH battery' },
+      { id: 'mp2', title: 'Build Fan speed regulator circuit using DIAC and TRIAC' },
+      { id: 'mp3', title: 'Build Speed control circuit for 12V DC shunt motor using IGBT' },
+      { id: 'mp4', title: 'Build a circuit to control intensity of light using phase control' },
+      { id: 'mp5', title: 'Build a circuit for Automatic street light using SCR' }
+    ];
+
+    const ASSIGNMENTS = [
+      { id: 'as1', title: 'PowerPoint presentation on application of Chopper in Electric Vehicles' },
+      { id: 'as2', title: 'Report on use of power electronics-based systems in home/industrial applications' },
+      { id: 'as3', title: 'Report on role of power electronic devices/systems in EV Charging Stations' }
+    ];
+
+    const PO_TITLES = [
+      'PO-1: Basic & Discipline Specific Knowledge',
+      'PO-2: Problem Analysis',
+      'PO-3: Design/Development of Solutions',
+      'PO-4: Engineering Tools',
+      'PO-5: Engineering Practices for Society, Sustainability & Environment',
+      'PO-6: Project Management',
+      'PO-7: Life Long Learning'
+    ];
+
+    const COPO_MATRIX = [
+      { co: 'CO1', vals: [3, 1, 0, 1, 2, 1, 1] },
+      { co: 'CO2', vals: [0, 1, 0, 1, 2, 1, 1] },
+      { co: 'CO3', vals: [3, 2, 1, 1, 1, 1, 1] },
+      { co: 'CO4', vals: [2, 2, 2, 1, 2, 1, 1] },
+      { co: 'CO5', vals: [2, 2, 2, 2, 3, 3, 1] }
+    ];
+
+    const TEXTBOOKS = [
+      { author: 'M.D. Singh, K. B. Khanchandani', title: 'Power Electronics', publisher: 'Tata McGraw Hill', isbn: 'ISBN-13: 9780070583894' },
+      { author: 'P.S. Bimbhra', title: 'Power Electronics', publisher: 'Khanna Publisher, New Delhi', isbn: 'ISBN-10: 9788174092793' },
+      { author: 'Muhammad H. Rashid', title: 'Power Electronics: Circuits, Devices and Applications', publisher: 'Pearson Education India', isbn: 'ISBN-10: 9332584583' },
+      { author: 'B.R. Gupta & V. Singhal', title: 'Power Electronics', publisher: 'S.K. Kataria and Sons', isbn: 'ISBN-10: 9350141078' },
+      { author: 'Harish C. Rai', title: 'Power Electronics and Industrial Application', publisher: 'CBS Publishers', isbn: 'ISBN-13: 9789386827869' },
+      { author: 'Robert W. Erickson & Dragan Maksimovic', title: 'Fundamentals of Power Electronics', publisher: 'Springer', isbn: 'ISBN-13: 9783030438791' }
+    ];
+
+    const PORTALS = [
+      { name: 'Learnabout-Electronics', url: 'https://learnabout-electronics.org/Semiconductors/thyristors_63.php', desc: 'Thyristor family, Thyristor protection' },
+      { name: 'Electronics-Tutorials', url: 'https://www.electronics-tutorials.ws/power/unijunction-transistor.html', desc: 'Thyristor family devices, SMPS, Rectifiers' },
+      { name: 'Electrical4U', url: 'https://www.electrical4u.com/chopper-dc-to-dc-converter/', desc: 'Chopper operation & DC-DC converters' },
+      { name: 'ElProCus', url: 'https://www.elprocus.com/cycloconverters-types-applications/', desc: 'Cyclo-Converter types & applications' },
+      { name: 'AllDatasheet', url: 'https://www.alldatasheet.com/', desc: 'All Power Semiconductor IC Datasheets' }
+    ];
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'bpe_314363_dashboard_v1';
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      activeView: 'overview',
+      marks: { ut1: 24, ut2: 26, saTh: 52, faPr: 22, saPr: 21, sla: 22 },
+      completedTopics: {},
+      expandedUnits: { unit1: true, unit2: false, unit3: false, unit4: false, unit5: false },
+      completedLabs: {},
+      slaStatus: {} // 'Not Started' | 'In Progress' | 'Completed'
+    };
+
+    let state = loadState();
+
+    // Simulator local runtime state
+    let rectTopology = 'half'; // 'half' | 'full'
+    let rectLoad = 'R';        // 'R' | 'RL'
+    let rectFwd = false;
+    let chopperMode = 'buck';  // 'buck' | 'boost'
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          marks: { ...DEFAULT_STATE.marks, ...(parsed.marks || {}) }
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & THEME
+    // =========================================================================
+    const VIEW_TITLES = {
+      overview: 'Course Overview & 175-Mark Calculator',
+      syllabus: 'Syllabus, Weightage & Unit Explorer (CO1–CO5)',
+      simulators: 'Interactive Power Electronics Simulators',
+      labs: 'Lab Practicals (16 LLOs) & Equipment Manager',
+      resources: 'SLA Micro-Projects, CO-PO Matrix & Library'
+    };
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+      if (state.activeView === 'simulators') {
+        updateRectifierSim();
+        updateChopperSim();
+      }
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobileBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function switchView(viewId) {
+      state.activeView = viewId;
+      saveState();
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`view-${viewId}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.getElementById('headerTitle').textContent = VIEW_TITLES[viewId] || 'Dashboard';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.view === viewId;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left ${
+          isCurrent
+            ? 'bg-cobalt-50 text-cobalt-700 dark:bg-cobalt-950/60 dark:text-cobalt-300 font-semibold'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        }`;
+      });
+
+      toggleMobileSidebar(false);
+
+      if (viewId === 'simulators') {
+        setTimeout(() => {
+          updateRectifierSim();
+          updateChopperSim();
+        }, 30);
+      }
+    }
+
+    // =========================================================================
+    // 4. VIEW 1: 175-MARK CALCULATOR & KPI SYNC
+    // =========================================================================
+    function initMarksInputs() {
+      document.getElementById('inputUt1').value = state.marks.ut1;
+      document.getElementById('inputUt2').value = state.marks.ut2;
+      document.getElementById('inputSaTh').value = state.marks.saTh;
+      document.getElementById('sliderSaTh').value = state.marks.saTh;
+      document.getElementById('inputFaPr').value = state.marks.faPr;
+      document.getElementById('inputSaPr').value = state.marks.saPr;
+      document.getElementById('inputSla').value = state.marks.sla;
+      document.getElementById('sliderSla').value = state.marks.sla;
+    }
+
+    function clamp(val, min, max) {
+      const n = Number(val);
+      if (Number.isNaN(n)) return min;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function syncSaTh(val) {
+      const v = clamp(val, 0, 70);
+      document.getElementById('inputSaTh').value = v;
+      document.getElementById('sliderSaTh').value = v;
+      updateMarksFromInputs();
+    }
+
+    function syncSla(val) {
+      const v = clamp(val, 0, 25);
+      document.getElementById('inputSla').value = v;
+      document.getElementById('sliderSla').value = v;
+      updateMarksFromInputs();
+    }
+
+    function updateMarksFromInputs() {
+      state.marks.ut1 = clamp(document.getElementById('inputUt1').value, 0, 30);
+      state.marks.ut2 = clamp(document.getElementById('inputUt2').value, 0, 30);
+      state.marks.saTh = clamp(document.getElementById('inputSaTh').value, 0, 70);
+      state.marks.faPr = clamp(document.getElementById('inputFaPr').value, 0, 25);
+      state.marks.saPr = clamp(document.getElementById('inputSaPr').value, 0, 25);
+      state.marks.sla = clamp(document.getElementById('inputSla').value, 0, 25);
+      document.getElementById('sliderSla').value = state.marks.sla;
+      saveState();
+      renderMarksAndKpis();
+    }
+
+    function renderMarksAndKpis() {
+      const { ut1, ut2, saTh, faPr, saPr, sla } = state.marks;
+      const faTh = Math.round(((ut1 + ut2) / 2) * 10) / 10;
+      const theoryTotal = Math.round((faTh + saTh) * 10) / 10;
+      const prTotal = faPr + saPr;
+      const grandTotal = Math.round((theoryTotal + prTotal + sla) * 10) / 10;
+      const grandPct = Math.round((grandTotal / 175) * 100);
+
+      const theoryPass = theoryTotal >= 40;
+      const faPrDetained = faPr < 10;
+      const saPrPass = saPr >= 10;
+      const slaFail = sla < 10;
+      const allPass = theoryPass && !faPrDetained && saPrPass && !slaFail;
+
+      // Theory displays
+      document.getElementById('faThAvgDisplay').textContent = `${faTh} / 30`;
+      document.getElementById('theoryTotalDisplay').textContent = `${theoryTotal} / 100`;
+      const thBadge = document.getElementById('theoryStatusBadge');
+      thBadge.textContent = theoryPass ? 'PASS (≥40)' : 'FAIL (<40)';
+      thBadge.className = `px-2.5 py-1 rounded-lg text-xs font-mono font-semibold ${
+        theoryPass ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400'
+      }`;
+
+      // Practical displays
+      document.getElementById('prTotalDisplay').textContent = `${prTotal} / 50`;
+      document.getElementById('detainedWarning').classList.toggle('hidden', !faPrDetained);
+      const saPrBadge = document.getElementById('saPrBadge');
+      saPrBadge.innerHTML = saPrPass
+        ? '<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ SA-PR Passed (≥10)</span>'
+        : '<span class="text-rose-600 dark:text-rose-400 font-semibold">✕ SA-PR Below Minimum (10)</span>';
+
+      // SLA displays
+      document.getElementById('slaFailWarning').classList.toggle('hidden', !slaFail);
+      const slaBadge = document.getElementById('slaStatusBadge');
+      slaBadge.textContent = slaFail ? 'FAIL (<10)' : 'PASS (≥10)';
+      slaBadge.className = `px-2.5 py-1 rounded-lg text-xs font-mono font-semibold ${
+        slaFail ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+      }`;
+
+      // Stacked Bar
+      document.getElementById('grandTotalText').textContent = `${grandTotal} / 175 (${grandPct}%)`;
+      document.getElementById('barTheory').style.width = `${(theoryTotal / 175) * 100}%`;
+      document.getElementById('barPractical').style.width = `${(prTotal / 175) * 100}%`;
+      document.getElementById('barSla').style.width = `${(sla / 175) * 100}%`;
+
+      // Top Eligibility Banner
+      const banner = document.getElementById('eligibilityBanner');
+      if (allPass) {
+        banner.innerHTML = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">✓ Eligible & Passing All Heads</span>`;
+      } else {
+        let badges = '';
+        if (faPrDetained) badges += `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600 text-white">DETAINED (FA-PR &lt; 10)</span>`;
+        if (slaFail) badges += `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white">REPEAT SLA</span>`;
+        if (!theoryPass) badges += `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">Theory Fail</span>`;
+        if (!saPrPass) badges += `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">SA-PR Fail</span>`;
+        banner.innerHTML = badges;
+      }
+
+      // KPI 4: Score
+      document.getElementById('kpiTotalScore').textContent = `${grandTotal} / 175`;
+      document.getElementById('kpiScorePct').textContent = `${grandPct}%`;
+      document.getElementById('kpiScoreBar').style.width = `${grandPct}%`;
+      const kpiScoreBadge = document.getElementById('kpiScoreBadge');
+      kpiScoreBadge.textContent = allPass ? 'PASS' : (faPrDetained ? 'DETAINED' : 'WARNING');
+      kpiScoreBadge.className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+        allPass
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+          : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400'
+      }`;
+
+      // KPI 1: Syllabus
+      const totalTopics = UNITS_DATA.reduce((acc, u) => acc + u.topics.length, 0);
+      const doneTopics = Object.values(state.completedTopics).filter(Boolean).length;
+      const sylPct = Math.round((doneTopics / totalTopics) * 100);
+      document.getElementById('kpiSyllabusPct').textContent = `${sylPct}%`;
+      document.getElementById('kpiSyllabusCount').textContent = `${doneTopics}/${totalTopics} topics`;
+      document.getElementById('kpiSyllabusBar').style.width = `${sylPct}%`;
+
+      // KPI 2 & 3: Labs
+      const doneLabs = LABS_DATA.filter(l => state.completedLabs[l.id]).length;
+      const doneMandatory = LABS_DATA.filter(l => l.mandatory && state.completedLabs[l.id]).length;
+      const labPct = Math.round((doneLabs / LABS_DATA.length) * 100);
+
+      document.getElementById('kpiMandatoryLabs').textContent = `${doneMandatory} / 8`;
+      document.getElementById('kpiMandatoryBar').style.width = `${(doneMandatory / 8) * 100}%`;
+      document.getElementById('kpiMandatoryStatus').textContent = doneMandatory === 8 ? 'Complete' : 'Required';
+
+      document.getElementById('kpiTotalLabs').textContent = `${doneLabs} / 16`;
+      document.getElementById('kpiTotalLabsPct').textContent = `${labPct}% (Min ≥13)`;
+      document.getElementById('kpiTotalLabsBar').style.width = `${labPct}%`;
+
+      // View 4 Lab Banner sync
+      document.getElementById('labMandatoryBadge').textContent = `Mandatory (*): ${doneMandatory} / 8`;
+      document.getElementById('labThresholdBadge').textContent = `${doneLabs} / 16 (${labPct}%)`;
+      document.getElementById('labBannerBar').style.width = `${labPct}%`;
+    }
+
+    // =========================================================================
+    // 5. VIEW 2: SYLLABUS, WEIGHTAGE & UNIT EXPLORER
+    // =========================================================================
+    function renderUnitWeightageChart() {
+      const container = document.getElementById('unitWeightageChart');
+      container.innerHTML = UNITS_DATA.map(u => {
+        const rPct = (u.r / 16) * 100;
+        const uPct = (u.u / 16) * 100;
+        const aPct = (u.a / 16) * 100;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-700 dark:text-slate-200 truncate pr-2">
+                <span class="font-mono font-bold text-cobalt-600 dark:text-cobalt-400">${u.num}</span> • ${u.title}
+              </span>
+              <span class="font-mono text-[11px] text-slate-500 shrink-0">${u.hours}h • <strong class="text-slate-900 dark:text-white">${u.marks}M</strong> (R:${u.r} U:${u.u} A:${u.a})</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+              <div class="bg-sky-500 h-full" style="width: ${rPct}%" title="Remember: ${u.r}M"></div>
+              <div class="bg-cobalt-600 h-full" style="width: ${uPct}%" title="Understand: ${u.u}M"></div>
+              <div class="bg-emerald-500 h-full" style="width: ${aPct}%" title="Apply: ${u.a}M"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleUnitExpand(unitId) {
+      state.expandedUnits[unitId] = !state.expandedUnits[unitId];
+      saveState();
+      renderSyllabusUnits();
+    }
+
+    function expandAllUnits(expand) {
+      UNITS_DATA.forEach(u => { state.expandedUnits[u.id] = expand; });
+      saveState();
+      renderSyllabusUnits();
+    }
+
+    function toggleTopic(topicId) {
+      state.completedTopics[topicId] = !state.completedTopics[topicId];
+      saveState();
+      renderSyllabusUnits();
+      renderMarksAndKpis();
+    }
+
+    function renderSyllabusUnits() {
+      const query = (document.getElementById('syllabusSearch').value || '').toLowerCase().trim();
+      const container = document.getElementById('syllabusUnitsContainer');
+
+      container.innerHTML = UNITS_DATA.map(u => {
+        const filteredTopics = u.topics.filter(t =>
+          !query || t.text.toLowerCase().includes(query) || u.title.toLowerCase().includes(query)
+        );
+        if (query && filteredTopics.length === 0) return '';
+
+        const doneCount = u.topics.filter(t => state.completedTopics[t.id]).length;
+        const pct = Math.round((doneCount / u.topics.length) * 100);
+        const isOpen = query ? true : !!state.expandedUnits[u.id];
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <button onclick="toggleUnitExpand('${u.id}')" class="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300">${u.num} • ${u.co}</span>
+                  <span class="font-mono text-xs text-slate-500">${u.hours} hrs • ${u.marks} Marks (R:${u.r}, U:${u.u}, A:${u.a})</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">${u.title}</h3>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <div class="hidden sm:block text-right">
+                  <div class="font-mono text-xs font-bold text-slate-700 dark:text-slate-200">${doneCount}/${u.topics.length}</div>
+                  <div class="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+                    <div class="bg-emerald-500 h-full transition-all" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+                <svg class="w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </button>
+
+            ${isOpen ? `
+              <div class="px-4 sm:px-5 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                <div class="flex flex-wrap gap-1.5">
+                  ${u.tlos.map(tlo => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${tlo}</span>`).join('')}
+                </div>
+                <div class="space-y-2">
+                  ${filteredTopics.map(t => {
+                    const checked = !!state.completedTopics[t.id];
+                    return `
+                      <label class="flex items-start gap-3 p-3 rounded-xl border ${checked ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50' : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800'} cursor-pointer hover:border-cobalt-400 transition-colors">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTopic('${t.id}')" class="mt-0.5 w-4 h-4 rounded text-cobalt-600 focus:ring-cobalt-500" />
+                        <span class="text-sm leading-snug ${checked ? 'line-through text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-slate-200'}">${t.text}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. VIEW 3: INTERACTIVE WAVEFORM SIMULATORS
+    // =========================================================================
+    function setRectTopology(t) {
+      rectTopology = t;
+      updateRectifierButtons();
+      updateRectifierSim();
+    }
+
+    function setRectLoad(l) {
+      rectLoad = l;
+      if (l === 'R') rectFwd = false;
+      updateRectifierButtons();
+      updateRectifierSim();
+    }
+
+    function toggleRectFwd() {
+      if (rectLoad === 'R') return;
+      rectFwd = !rectFwd;
+      updateRectifierButtons();
+      updateRectifierSim();
+    }
+
+    function updateRectifierButtons() {
+      const activeCls = 'bg-white dark:bg-slate-700 text-cobalt-600 dark:text-white shadow-sm font-semibold';
+      const idleCls = 'text-slate-600 dark:text-slate-400';
+
+      document.getElementById('btnRectHalf').className = `px-3 py-1.5 rounded-lg transition-colors ${rectTopology === 'half' ? activeCls : idleCls}`;
+      document.getElementById('btnRectFull').className = `px-3 py-1.5 rounded-lg transition-colors ${rectTopology === 'full' ? activeCls : idleCls}`;
+      document.getElementById('btnLoadR').className = `px-3 py-1.5 rounded-lg transition-colors ${rectLoad === 'R' ? activeCls : idleCls}`;
+      document.getElementById('btnLoadRL').className = `px-3 py-1.5 rounded-lg transition-colors ${rectLoad === 'RL' ? activeCls : idleCls}`;
+
+      const fwdBtn = document.getElementById('btnFwdToggle');
+      if (rectLoad === 'R') {
+        fwdBtn.textContent = 'FWD: N/A';
+        fwdBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-400 cursor-not-allowed';
+      } else {
+        fwdBtn.textContent = rectFwd ? 'FWD: ON' : 'FWD: OFF';
+        fwdBtn.className = rectFwd
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+      }
+
+      document.getElementById('overhangControl').classList.toggle('hidden', !(rectLoad === 'RL' && !rectFwd));
+    }
+
+    function updateRectifierSim() {
+      const alphaDeg = Number(document.getElementById('simAlpha').value);
+      const vm = Number(document.getElementById('simVm').value);
+      const rLoad = Number(document.getElementById('simRectR').value);
+      const overhangDeg = Number(document.getElementById('simOverhang').value);
+
+      document.getElementById('valAlpha').textContent = `${alphaDeg}°`;
+      document.getElementById('valVm').textContent = `${vm} V`;
+      document.getElementById('valRectR').textContent = `${rLoad} Ω`;
+      document.getElementById('valOverhang').textContent = `${overhangDeg}°`;
+
+      const alpha = (alphaDeg * Math.PI) / 180;
+      let betaDeg = 180;
+      let vdc = 0;
+      let formula = '';
+
+      if (rectLoad === 'R' || rectFwd) {
+        betaDeg = 180;
+        if (rectTopology === 'half') {
+          vdc = (vm / (2 * Math.PI)) * (1 + Math.cos(alpha));
+          formula = 'Half-Wave (R / RL+FWD): Vdc = (Vm / 2π) · (1 + cos α)';
+        } else {
+          vdc = (vm / Math.PI) * (1 + Math.cos(alpha));
+          formula = 'Full-Wave (R / RL+FWD): Vdc = (Vm / π) · (1 + cos α)';
+        }
+      } else {
+        // RL load without Freewheeling Diode
+        if (rectTopology === 'half') {
+          betaDeg = Math.min(360, 180 + overhangDeg);
+          const beta = (betaDeg * Math.PI) / 180;
+          vdc = (vm / (2 * Math.PI)) * (Math.cos(alpha) - Math.cos(beta));
+          formula = `Half-Wave RL (No FWD): Vdc = (Vm / 2π) · (cos α − cos β), β=${betaDeg}°`;
+        } else {
+          // Full-wave RL without FWD: beta cannot exceed 180 + alpha
+          betaDeg = Math.min(180 + alphaDeg, 180 + overhangDeg);
+          const beta = (betaDeg * Math.PI) / 180;
+          if (betaDeg >= 180 + alphaDeg) {
+            vdc = ((2 * vm) / Math.PI) * Math.cos(alpha);
+            formula = 'Full-Wave RL Continuous: Vdc = (2Vm / π) · cos α';
+          } else {
+            vdc = (vm / Math.PI) * (Math.cos(alpha) - Math.cos(beta));
+            formula = `Full-Wave RL (No FWD): Vdc = (Vm / π) · (cos α − cos β), β=${betaDeg}°`;
+          }
+        }
+      }
+
+      const idc = vdc / rLoad;
+      const vrms = vm / Math.SQRT2;
+      const condAngle = Math.max(0, betaDeg - alphaDeg);
+
+      document.getElementById('outVdc').textContent = `${vdc.toFixed(2)} V`;
+      document.getElementById('outIdc').textContent = `${idc.toFixed(3)} A`;
+      document.getElementById('outVrms').textContent = `${vrms.toFixed(2)} V`;
+      document.getElementById('outCondAngle').textContent = `${condAngle}°`;
+      document.getElementById('rectFormulaBox').textContent = formula;
+
+      drawRectifierCanvas(alphaDeg, betaDeg, vm);
+    }
+
+    function drawRectifierCanvas(alphaDeg, betaDeg, vm) {
+      const canvas = document.getElementById('rectifierCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width) * dpr;
+      canvas.height = Math.max(260, rect.height) * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 42, padR = 16, padT = 20, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const midY = padT + plotH / 2;
+      const ampY = plotH * 0.42;
+
+      // Clear background
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid lines (every 90 deg from 0 to 720)
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      ctx.lineWidth = 1;
+      for (let deg = 0; deg <= 720; deg += 90) {
+        const x = padL + (deg / 720) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${deg}°`, x, H - 10);
+      }
+
+      // Horizontal 0V, +Vm, -Vm lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+      ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY); ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.fillText(`+${vm}V`, padL - 6, midY - ampY + 4);
+      ctx.fillText('0V', padL - 6, midY + 3);
+      ctx.fillText(`-${vm}V`, padL - 6, midY + ampY + 4);
+
+      // Helper to evaluate controlled output at angle deg (0..720)
+      function evalOutput(deg) {
+        if (rectTopology === 'half') {
+          const d = deg % 360;
+          if (d >= alphaDeg && d <= betaDeg) {
+            return Math.sin((d * Math.PI) / 180);
+          }
+          return 0;
+        } else {
+          // Full-wave: each 180-deg half cycle
+          const local = deg % 180;
+          // Check if current half-cycle is conducting (local >= alphaDeg)
+          if (local >= alphaDeg) {
+            return Math.sin((local * Math.PI) / 180);
+          }
+          // Check negative overhang from previous half-cycle when RL & no FWD
+          if (rectLoad === 'RL' && !rectFwd) {
+            const prevOverhang = betaDeg - 180;
+            if (local <= prevOverhang && deg >= 180) {
+              return -Math.sin((local * Math.PI) / 180);
+            }
+          }
+          return 0;
+        }
+      }
+
+      // Draw dashed Input AC Sine Wave Vs(wt)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 720; i += 2) {
+        const x = padL + (i / 720) * plotW;
+        const y = midY - Math.sin((i * Math.PI) / 180) * ampY;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Shaded conduction area
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(padL, midY);
+      for (let i = 0; i <= 720; i += 1) {
+        const x = padL + (i / 720) * plotW;
+        const y = midY - evalOutput(i) * ampY;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(padL + plotW, midY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Solid Controlled Output Vo(wt)
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 720; i += 1) {
+        const x = padL + (i / 720) * plotW;
+        const y = midY - evalOutput(i) * ampY;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Firing Angle Marker at alpha
+      const xAlpha = padL + (alphaDeg / 720) * plotW;
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xAlpha, padT); ctx.lineTo(xAlpha, H - padB); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`α=${alphaDeg}°`, xAlpha + 4, padT + 12);
+    }
+
+    // --- Chopper Simulator ---
+    function setChopperMode(mode) {
+      chopperMode = mode;
+      const activeCls = 'bg-white dark:bg-slate-700 text-cobalt-600 dark:text-white shadow-sm font-semibold';
+      const idleCls = 'text-slate-600 dark:text-slate-400';
+      document.getElementById('btnChopBuck').className = `px-3 py-1.5 rounded-lg transition-colors ${mode === 'buck' ? activeCls : idleCls}`;
+      document.getElementById('btnChopBoost').className = `px-3 py-1.5 rounded-lg transition-colors ${mode === 'boost' ? activeCls : idleCls}`;
+      updateChopperSim();
+    }
+
+    function updateChopperSim() {
+      const vs = Number(document.getElementById('simChopVs').value);
+      const dPct = Number(document.getElementById('simChopD').value);
+      const freqKhz = Number(document.getElementById('simChopF').value);
+      const rLoad = Number(document.getElementById('simChopR').value);
+
+      const D = dPct / 100;
+      const T_us = 1000 / freqKhz;
+      const ton_us = D * T_us;
+      const toff_us = (1 - D) * T_us;
+
+      const vo = chopperMode === 'buck' ? D * vs : vs / (1 - D);
+      const io = vo / rLoad;
+      const po = vo * io;
+
+      document.getElementById('valChopVs').textContent = `${vs} V`;
+      document.getElementById('valChopD').textContent = `${dPct}%`;
+      document.getElementById('valChopF').textContent = `${freqKhz} kHz`;
+      document.getElementById('valChopR').textContent = `${rLoad} Ω`;
+
+      document.getElementById('outChopVo').textContent = `${vo.toFixed(2)} V`;
+      document.getElementById('outChopPo').textContent = `${po.toFixed(2)} W`;
+      document.getElementById('outChopIo').textContent = `${io.toFixed(3)} A`;
+      document.getElementById('outChopTiming').textContent = `${T_us.toFixed(1)} / ${ton_us.toFixed(1)} / ${toff_us.toFixed(1)} µs`;
+      document.getElementById('chopFormulaBox').textContent = chopperMode === 'buck'
+        ? `Step-Down (Buck): Vo = D · Vs = ${D.toFixed(2)} × ${vs}V = ${vo.toFixed(2)}V`
+        : `Step-Up (Boost): Vo = Vs / (1 − D) = ${vs}V / (1 − ${D.toFixed(2)}) = ${vo.toFixed(2)}V`;
+
+      drawChopperCanvas(vs, vo, D);
+    }
+
+    function drawChopperCanvas(vs, vo, D) {
+      const canvas = document.getElementById('chopperCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width) * dpr;
+      canvas.height = Math.max(260, rect.height) * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 48, padR = 16;
+      const plotW = W - padL - padR;
+
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+
+      // Vertical period grid (3 periods)
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= 3; p++) {
+        const x = padL + (p / 3) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, H - 22); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${p}T`, x, H - 8);
+      }
+
+      // --- TOP TRACE: PWM Gate Vg(t) ---
+      const topBase = H * 0.36;
+      const topHigh = H * 0.14;
+      ctx.fillStyle = '#38bdf8';
+      ctx.textAlign = 'right';
+      ctx.fillText('Vg(t)', padL - 6, topHigh + 6);
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('0V', padL - 6, topBase + 3);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let p = 0; p < 3; p++) {
+        const x0 = padL + (p / 3) * plotW;
+        const xOn = x0 + (D / 3) * plotW;
+        const xEnd = padL + ((p + 1) / 3) * plotW;
+        if (p === 0) ctx.moveTo(x0, topBase);
+        ctx.lineTo(x0, topHigh);
+        ctx.lineTo(xOn, topHigh);
+        ctx.lineTo(xOn, topBase);
+        ctx.lineTo(xEnd, topBase);
+      }
+      ctx.stroke();
+
+      // --- BOTTOM TRACE: Output Voltage Vo(t) ---
+      const botBase = H * 0.84;
+      const botTop = H * 0.50;
+      const botH = botBase - botTop;
+      const maxScale = chopperMode === 'buck' ? Math.max(vs, 1) : Math.max(vo * 1.15, vs * 1.2);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.beginPath(); ctx.moveTo(padL, botBase); ctx.lineTo(W - padR, botBase); ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.fillText('0V', padL - 6, botBase + 3);
+      ctx.fillStyle = '#10b981';
+      ctx.fillText('Vo(t)', padL - 6, botTop + 6);
+
+      if (chopperMode === 'buck') {
+        const yVs = botBase - (vs / maxScale) * botH;
+        const yAvg = botBase - (vo / maxScale) * botH;
+
+        // Pulsed rectangular wave
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let p = 0; p < 3; p++) {
+          const x0 = padL + (p / 3) * plotW;
+          const xOn = x0 + (D / 3) * plotW;
+          const xEnd = padL + ((p + 1) / 3) * plotW;
+          if (p === 0) ctx.moveTo(x0, botBase);
+          ctx.lineTo(x0, yVs);
+          ctx.lineTo(xOn, yVs);
+          ctx.lineTo(xOn, botBase);
+          ctx.lineTo(xEnd, botBase);
+        }
+        ctx.stroke();
+
+        // Average Vdc dashed line
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(padL, yAvg); ctx.lineTo(W - padR, yAvg); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Avg Vo = ${vo.toFixed(1)}V`, padL + 6, yAvg - 5);
+      } else {
+        const yVs = botBase - (vs / maxScale) * botH;
+        const yVo = botBase - (vo / maxScale) * botH;
+
+        // Reference Vs dashed line
+        ctx.save();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(padL, yVs); ctx.lineTo(W - padR, yVs); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Vs = ${vs}V`, padL + 6, yVs - 4);
+
+        // Boosted DC output line with slight ripple
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let p = 0; p < 3; p++) {
+          const x0 = padL + (p / 3) * plotW;
+          const xOn = x0 + (D / 3) * plotW;
+          const xEnd = padL + ((p + 1) / 3) * plotW;
+          if (p === 0) ctx.moveTo(x0, yVo + 3);
+          ctx.lineTo(xOn, yVo - 3);
+          ctx.lineTo(xEnd, yVo + 3);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`Boosted Vo = ${vo.toFixed(1)}V`, padL + 6, yVo - 7);
+      }
+    }
+
+    // =========================================================================
+    // 7. VIEW 4: LAB PRACTICALS & EQUIPMENT DRAWER
+    // =========================================================================
+    function toggleLab(labId) {
+      state.completedLabs[labId] = !state.completedLabs[labId];
+      saveState();
+      renderLabsTable();
+      renderMarksAndKpis();
+    }
+
+    function renderLabsTable() {
+      const typeFilter = document.getElementById('labFilterType').value;
+      const coFilter = document.getElementById('labFilterCo').value;
+      const query = (document.getElementById('labSearch').value || '').toLowerCase().trim();
+
+      const filtered = LABS_DATA.filter(l => {
+        if (typeFilter === 'mandatory' && !l.mandatory) return false;
+        if (typeFilter === 'optional' && l.mandatory) return false;
+        if (coFilter !== 'all' && l.co !== coFilter) return false;
+        if (query && !l.title.toLowerCase().includes(query) && !l.llo.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('labsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-500">No practicals match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(l => {
+        const done = !!state.completedLabs[l.id];
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${done ? 'bg-emerald-50/40 dark:bg-emerald-950/10' : ''}">
+            <td class="py-3 px-4">
+              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleLab('${l.id}')" class="w-4 h-4 rounded text-cobalt-600 focus:ring-cobalt-500 cursor-pointer" />
+            </td>
+            <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">${l.llo}</td>
+            <td class="py-3 px-4">
+              <div class="flex flex-wrap items-center gap-2">
+                ${l.mandatory ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Mandatory *</span>' : ''}
+                <span class="${done ? 'line-through text-slate-500' : 'text-slate-800 dark:text-slate-200 font-medium'}">${l.title}</span>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center font-mono text-xs text-slate-500">${l.hrs}h</td>
+            <td class="py-3 px-4 text-right">
+              <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-cobalt-50 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300">${l.co}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleEquipmentDrawer(open) {
+      const drawer = document.getElementById('equipmentDrawer');
+      const backdrop = document.getElementById('equipmentBackdrop');
+      if (open) {
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function renderEquipmentList() {
+      const q = (document.getElementById('equipmentSearch').value || '').toLowerCase().trim();
+      const filtered = EQUIPMENT_DATA.filter(e =>
+        !q || e.name.toLowerCase().includes(q) || e.spec.toLowerCase().includes(q) || e.llo.toLowerCase().includes(q)
+      );
+
+      document.getElementById('equipmentList').innerHTML = filtered.map(e => `
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-slate-900 dark:text-white">${e.sr}. ${e.name}</span>
+            <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-cobalt-100 text-cobalt-700 dark:bg-cobalt-950 dark:text-cobalt-300 shrink-0">${e.llo}</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${e.spec}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. VIEW 5: SLA BOARD, CO-PO MATRIX & REFERENCE LIBRARY
+    // =========================================================================
+    const STATUS_CYCLE = ['Not Started', 'In Progress', 'Completed'];
+
+    function cycleSlaStatus(itemId) {
+      const current = state.slaStatus[itemId] || 'Not Started';
+      const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(current) + 1) % STATUS_CYCLE.length];
+      state.slaStatus[itemId] = next;
+      saveState();
+      renderSlaBoard();
+    }
+
+    function statusBadgeClasses(status) {
+      if (status === 'Completed') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+      if (status === 'In Progress') return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+      return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+    }
+
+    function renderSlaBoard() {
+      const renderItem = item => {
+        const st = state.slaStatus[item.id] || 'Not Started';
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+            <span class="text-sm text-slate-800 dark:text-slate-200 leading-snug">${item.title}</span>
+            <button onclick="cycleSlaStatus('${item.id}')" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${statusBadgeClasses(st)}">
+              ${st}
+            </button>
+          </div>
+        `;
+      };
+      document.getElementById('microProjectsList').innerHTML = MICRO_PROJECTS.map(renderItem).join('');
+      document.getElementById('assignmentsList').innerHTML = ASSIGNMENTS.map(renderItem).join('');
+    }
+
+    function renderCopoMatrix() {
+      const strengthLabel = v => v === 3 ? 'High (3)' : v === 2 ? 'Medium (2)' : v === 1 ? 'Low (1)' : 'No Mapping';
+      const cellCls = v => {
+        if (v === 3) return 'bg-emerald-500 text-white font-bold';
+        if (v === 2) return 'bg-cobalt-500 text-white font-bold';
+        if (v === 1) return 'bg-amber-400 text-slate-900 font-bold';
+        return 'bg-slate-100 dark:bg-slate-800 text-slate-400';
+      };
+
+      document.getElementById('copoMatrixBody').innerHTML = COPO_MATRIX.map(row => `
+        <tr>
+          <td class="py-2.5 px-3 text-left font-mono font-bold text-slate-800 dark:text-slate-200">${row.co}</td>
+          ${row.vals.map((v, idx) => `
+            <td class="p-1.5">
+              <div class="py-2 rounded-lg font-mono text-xs cursor-help transition-transform hover:scale-105 ${cellCls(v)}" title="${row.co} → ${PO_TITLES[idx]} | Strength: ${strengthLabel(v)}">
+                ${v === 0 ? '—' : v}
+              </div>
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function renderReferenceLibrary() {
+      document.getElementById('textbooksList').innerHTML = TEXTBOOKS.map((b, i) => `
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
+          <span class="w-6 h-6 rounded-lg bg-cobalt-100 dark:bg-cobalt-950 text-cobalt-700 dark:text-cobalt-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 dark:text-white">${b.title}</div>
+            <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${b.author} • ${b.publisher}</div>
+            <div class="font-mono text-[11px] text-slate-500 mt-1">${b.isbn}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('portalsList').innerHTML = PORTALS.map(p => `
+        <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 hover:border-cobalt-500 transition-colors group">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-cobalt-600 dark:text-cobalt-400 group-hover:underline">${p.name}</span>
+            <svg class="w-4 h-4 text-slate-400 group-hover:text-cobalt-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${p.desc}</p>
+        </a>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. RESET MODAL
+    // =========================================================================
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetProgress() {
+      const currentTheme = state.theme;
+      state = structuredClone(DEFAULT_STATE);
+      state.theme = currentTheme;
+      saveState();
+      initMarksInputs();
+      renderMarksAndKpis();
+      renderSyllabusUnits();
+      renderLabsTable();
+      renderSlaBoard();
+      closeResetModal();
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      initMarksInputs();
+      renderMarksAndKpis();
+      renderUnitWeightageChart();
+      renderSyllabusUnits();
+      updateRectifierButtons();
+      setChopperMode('buck');
+      renderLabsTable();
+      renderEquipmentList();
+      renderSlaBoard();
+      renderCopoMatrix();
+      renderReferenceLibrary();
+      switchView(state.activeView || 'overview');
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeView === 'simulators') {
+        updateRectifierSim();
+        updateChopperSim();
+      }
+    });
+  </script>
+</body>
+</html>
